@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException,status
 from pydantic import BaseModel
+from typing import Optional
 app = FastAPI()
 
 tasks = [
@@ -8,7 +9,13 @@ tasks = [
     {"id": 3, "title": "TEST ENDPOINT", "done": True}
 ]
 class Task(BaseModel):
-    title: str
+    title: Optional[str] = None
+    
+@app.get("/")
+def root():
+    return {
+        "message": "hello,server",
+    }
 
 @app.get("/")
 def root():
@@ -37,6 +44,17 @@ def get_task(task_id: int):
         )
 @app.post("/tasks",status_code=status.HTTP_201_CREATED)
 def create_task(task: Task):
+    if task.title is None:
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "Title is required"}
+        )
+
+    if not task.title.strip():
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "Task title cannot be empty"}
+        )
     new_task = {
         "id": len(tasks) + 1,
         "title": task.title,
