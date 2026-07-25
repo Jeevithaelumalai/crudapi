@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException,status
+from fastapi import FastAPI, HTTPException,status,Response
 from pydantic import BaseModel
 from typing import Optional
 app = FastAPI()
@@ -10,12 +10,7 @@ tasks = [
 ]
 class Task(BaseModel):
     title: Optional[str] = None
-    
-@app.get("/")
-def root():
-    return {
-        "message": "hello,server",
-    }
+    done: Optional[bool] = False
 
 @app.get("/")
 def root():
@@ -62,3 +57,31 @@ def create_task(task: Task):
     }
     tasks.append(new_task)
     return new_task
+@app.put("/tasks/{task_id}")
+def update_task(task_id: int, task: Task):
+    for t in tasks:
+        if t["id"] == task_id:
+            if task.title is not None:
+                if not task.title.strip():
+                    raise HTTPException(
+                        status_code=400,
+                        detail={"error": "Task title cannot be empty"}
+                    )
+                t["title"] = task.title
+            t["done"] = task.done
+            return t
+    raise HTTPException(
+        status_code=404, 
+        detail={"error": f"Task {task_id} not found"}
+    )
+@app.delete("/tasks/{task_id}",status_code=status.HTTP_204_NO_CONTENT)
+def delete_task(task_id: int):
+    for i, task in enumerate(tasks):
+        if task["id"] == task_id:
+            del tasks[i]
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+    raise HTTPException(
+        status_code=404, 
+        detail={"error": f"Task {task_id} not found"}
+    )
+    
