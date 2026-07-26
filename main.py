@@ -1,7 +1,11 @@
 from fastapi import FastAPI, HTTPException,status,Response
 from pydantic import BaseModel
 from typing import Optional
-app = FastAPI()
+app = FastAPI(
+    title="Task API",
+    description="A simple CRUD API for managing tasks",
+    version="1.0",
+)
 
 tasks = [
     {"id": 1, "title": "Learn FastAPI", "done": False},
@@ -12,23 +16,23 @@ class Task(BaseModel):
     title: Optional[str] = None
     done: Optional[bool] = False
 
-@app.get("/")
+@app.get("/",summary="Root Endpoint", description="Returns the API name, version, and available endpoints")
 def root():
     return {
         "name": "Task API", 
         "version": "1.0",
         "endpoint":["/tasks"]
     }
-@app.get("/health")
+@app.get("/health",summary="Health Check Endpoint", description="Returns the health status of the API")
 def health():
     return {
         "status": "ok"
     }
-@app.get("/tasks")
+@app.get("/tasks",summary="Get All Tasks", description="Returns a list of all tasks")
 def get_tasks():
     return tasks
 
-@app.get("/tasks/{task_id}")
+@app.get("/tasks/{task_id}",summary="Get Task by ID", description="Returns a task by its ID")
 def get_task(task_id: int):
     for task in tasks:
         if task["id"] == task_id:
@@ -37,7 +41,7 @@ def get_task(task_id: int):
         status_code=404, 
         detail={"error": f"Task {task_id} not found"}
         )
-@app.post("/tasks",status_code=status.HTTP_201_CREATED)
+@app.post("/tasks",status_code=status.HTTP_201_CREATED,summary="Create a New Task", description="Creates a new task with the given title and done status")
 def create_task(task: Task):
     if task.title is None:
         raise HTTPException(
@@ -57,7 +61,7 @@ def create_task(task: Task):
     }
     tasks.append(new_task)
     return new_task
-@app.put("/tasks/{task_id}")
+@app.put("/tasks/{task_id}",summary="Update Task by ID", description="Updates a task's title and done status by its ID")
 def update_task(task_id: int, task: Task):
     for t in tasks:
         if t["id"] == task_id:
@@ -74,7 +78,7 @@ def update_task(task_id: int, task: Task):
         status_code=404, 
         detail={"error": f"Task {task_id} not found"}
     )
-@app.delete("/tasks/{task_id}",status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/tasks/{task_id}",status_code=status.HTTP_204_NO_CONTENT,summary="Delete Task by ID", description="Deletes a task by its ID")
 def delete_task(task_id: int):
     for i, task in enumerate(tasks):
         if task["id"] == task_id:
