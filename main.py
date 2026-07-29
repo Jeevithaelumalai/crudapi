@@ -18,7 +18,7 @@ count = cursor.fetchone()[0]
 
 # Seed data only if the table is empty
 if count == 0:
-    sample_tasks = [
+    tasks = [
         ("Learn FastAPI", 0),
         ("Build CRUD API", 0),
         ("Practice SQLite", 1)
@@ -26,7 +26,7 @@ if count == 0:
 
     cursor.executemany(
         "INSERT INTO tasks (title, done) VALUES (?, ?)",
-        sample_tasks
+        tasks
     )
 
 # Save changes
@@ -41,11 +41,6 @@ app = FastAPI(
     version="1.0",
 )
 
-tasks = [
-    {"id": 1, "title": "Learn FastAPI", "done": False},
-    {"id": 2, "title": "Build a CRUD API", "done": False},
-    {"id": 3, "title": "TEST ENDPOINT", "done": True}
-]
 class Task(BaseModel):
     title: Optional[str] = None
     done: Optional[bool] = False
@@ -63,18 +58,30 @@ def health():
         "status": "ok"
     }
 @app.get("/tasks",summary="Get All Tasks", description="Returns a list of all tasks")
-def get_tasks():
-    return tasks
+def get_task():
+    
+    conn = sqlite3.connect('tasks.db', check_same_thread=False)
+    conn.row_factory = sqlite3.Row  # This allows us to access columns by name
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM tasks")
+    task=[dict(row) for row in cursor.fetchall()]  # Convert rows to dictionaries
+    conn.close()
+    return task
 
 @app.get("/tasks/{task_id}",summary="Get Task by ID", description="Returns a task by its ID")
 def get_task(task_id: int):
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-    raise HTTPException(
-        status_code=404, 
-        detail={"error": f"Task {task_id} not found"}
+    conn = sqlite3.connect('tasks.db', check_same_thread=False)
+    conn.row_factory = sqlite3.Row  # This allows us to access columns by name
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    task = cursor.fetchone()
+    conn.close()
+    if task is None:
+        raise HTTPException(
+            status_code=404, 
+            detail={"error": f"Task {task_id} not found"}
         )
+    return dict(task)  # Convert row to dictionary
 @app.post("/tasks",status_code=status.HTTP_201_CREATED,summary="Create a New Task", description="Creates a new task with the given title and done status")
 def create_task(task: Task):
     if task.title is None:
