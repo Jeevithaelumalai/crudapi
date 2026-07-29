@@ -131,11 +131,11 @@ content-type: application/json
 ---
 ## Swagger UI
 
-![Swagger UI](![alt text](image.png))
-![Swagger UI](![alt text](image-1.png))
+![Swagger UI](image.png)
+![Swagger UI](image-1.png)
 
-![Swagger UI]![alt text](image-2.png)
-![Swagger UI]![alt text](image-3.png)
+![Swagger UI](image-2.png)
+![Swagger UI](image-3.png)
 
 # Project Structure
 
@@ -157,7 +157,7 @@ crudapi/
 | 200 |              OK |
 | 201 |         Created |
 | 400 |     Bad Request |
-| 404 | Not Found |
+| 404 |       Not Found |
 
 ---
 

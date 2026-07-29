@@ -1,6 +1,40 @@
 from fastapi import FastAPI, HTTPException,status,Response
 from pydantic import BaseModel
 from typing import Optional
+import sqlite3
+conn=sqlite3.connect('tasks.db',check_same_thread=False)
+cursor=conn.cursor()
+
+cursor.execute(""" 
+               CREATE TABLE IF NOT EXISTS tasks (
+               id INTEGER PRIMARY KEY AUTOINCREMENT, 
+               title TEXT NOT NULL, 
+               done BOOLEAN DEFAULT FALSE
+               )
+               """)
+conn.commit()
+cursor.execute("SELECT count(*) FROM tasks")
+count = cursor.fetchone()[0]
+
+# Seed data only if the table is empty
+if count == 0:
+    sample_tasks = [
+        ("Learn FastAPI", 0),
+        ("Build CRUD API", 0),
+        ("Practice SQLite", 1)
+    ]
+
+    cursor.executemany(
+        "INSERT INTO tasks (title, done) VALUES (?, ?)",
+        sample_tasks
+    )
+
+# Save changes
+conn.commit()
+
+# Close the connection
+conn.close()
+
 app = FastAPI(
     title="Task API",
     description="A simple CRUD API for managing tasks",
