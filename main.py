@@ -95,15 +95,23 @@ def create_task(task: Task):
             status_code=400,
             detail={"error": "Task title cannot be empty"}
         )
-    new_task = {
-        "id": len(tasks) + 1,
-        "title": task.title,
-        "done": False
-    }
-    tasks.append(new_task)
+   #connect to the database
+    conn=sqlite3.connect('tasks.db')
+    conn.row_factory = sqlite3.Row  # This allows us to access columns by name
+    cursor=conn.cursor()
+    cursor.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (task.title,0))
+    conn.commit()
+    task_id = cursor.lastrowid
+    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    new_task = dict(cursor.fetchone())
+    conn.close()
     return new_task
 @app.put("/tasks/{task_id}",summary="Update Task by ID", description="Updates a task's title and done status by its ID")
 def update_task(task_id: int, task: Task):
+    #connect to the database
+    conn=sqlite3.connect('tasks.db')
+    conn.row_factory = sqlite3.Row  # This allows us to access columns by name
+    cursor=conn.cursor()
     for t in tasks:
         if t["id"] == task_id:
             if task.title is not None:
