@@ -112,29 +112,41 @@ def update_task(task_id: int, task: Task):
     conn=sqlite3.connect('tasks.db')
     conn.row_factory = sqlite3.Row  # This allows us to access columns by name
     cursor=conn.cursor()
-    for t in tasks:
-        if t["id"] == task_id:
-            if task.title is not None:
-                if not task.title.strip():
-                    raise HTTPException(
-                        status_code=400,
-                        detail={"error": "Task title cannot be empty"}
-                    )
-                t["title"] = task.title
-            t["done"] = task.done
-            return t
-    raise HTTPException(
-        status_code=404, 
-        detail={"error": "Task not found"}
-    )
+    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    existing_task = cursor.fetchone()
+    if existing_task is None:
+        conn.close()
+        raise HTTPException(
+            status_code=404, 
+            detail={"error": "Task not found"}
+        )
+    if task.title is not None and not task.title.strip():
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "Task title cannot be empty"}
+        )
+        title = task.title if task.title is not None else existing_task["title"]
+        done = task.done if task.done is not None else existing_task["done"]
+        cursor.execute("UPDATE tasks SET title = ?, done = ? WHERE id = ?", (title, done, task_id))
+        conn.commit()
+        cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        updated_task = dict(cursor.fetchone())
+        conn.close()
+        return updated_task
+    
 @app.delete("/tasks/{task_id}",status_code=status.HTTP_204_NO_CONTENT,summary="Delete Task by ID", description="Deletes a task by its ID")
 def delete_task(task_id: int):
-    for i, task in enumerate(tasks):
-        if task["id"] == task_id:
-            del tasks[i]
-            return Response(status_code=status.HTTP_204_NO_CONTENT)
-    raise HTTPException(
-        status_code=404, 
-        detail={"error": "Task not found"}
-    )
-    
+    conn=sqlite3.connect('tasks.db')
+    cursor=conn.cursor()
+    cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    # if no rows were affected, the task was not found
+    if cursor.rowcount == 0:
+        conn.close()
+        raise HTTPException(
+            status_code=404, 
+            detail={"error": "Task not found"}
+        )
+    conn.close()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
