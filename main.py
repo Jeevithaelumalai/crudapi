@@ -117,7 +117,7 @@ def update_task(task_id: int, task: Task):
             return t
     raise HTTPException(
         status_code=404, 
-        detail={"error": f"Task {task_id} not found"}
+        detail={"error": "Task not found"}
     )
 @app.delete("/tasks/{task_id}",status_code=status.HTTP_204_NO_CONTENT,summary="Delete Task by ID", description="Deletes a task by its ID")
 def delete_task(task_id: int):
@@ -127,6 +127,6 @@ def delete_task(task_id: int):
             return Response(status_code=status.HTTP_204_NO_CONTENT)
     raise HTTPException(
         status_code=404, 
-        detail={"error": f"Task {task_id} not found"}
+        detail={"error": "Task not found"}
     )
     
